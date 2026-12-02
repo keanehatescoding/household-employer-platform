@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getTableColumns } from "drizzle-orm";
-import { getTableConfig } from "drizzle-orm/pg-core";
+import { SQL, getTableColumns } from "drizzle-orm";
+import {
+  PgDialect,
+  getTableConfig,
+  type IndexedColumn,
+} from "drizzle-orm/pg-core";
 import {
   employers,
   filingKindEnum,
@@ -16,10 +20,22 @@ import {
   workers,
 } from "../src/db/schema";
 
-function uniqueIndexNames(table: Parameters<typeof getTableConfig>[0]): string[] {
-  return getTableConfig(table)
-    .indexes.filter((idx) => idx.config.unique)
-    .map((idx) => idx.config.name ?? "");
+const pgDialect = new PgDialect();
+
+function uniqueIndex(
+  table: Parameters<typeof getTableConfig>[0],
+  name: string,
+): { unique: boolean; keys: string[] } | undefined {
+  const idx = getTableConfig(table).indexes.find((i) => i.config.name === name);
+  if (!idx) return undefined;
+  return {
+    unique: idx.config.unique,
+    keys: idx.config.columns.map((column) =>
+      column instanceof SQL
+        ? pgDialect.sqlToQuery(column, "indexes").sql
+        : (column as IndexedColumn).name ?? "",
+    ),
+  };
 }
 
 describe("statutory enums", () => {
@@ -99,23 +115,35 @@ describe("sensible defaults", () => {
 
 describe("uniqueness guarantees", () => {
   it("enforces case-insensitive unique emails", () => {
-    expect(uniqueIndexNames(users)).toContain("users_email_lower_idx");
+    expect(uniqueIndex(users, "users_email_lower_idx")).toEqual({
+      unique: true,
+      keys: ['lower("email")'],
+    });
   });
 
   it("allows only one worker per national id", () => {
-    expect(uniqueIndexNames(workers)).toContain("workers_national_id_idx");
+    expect(uniqueIndex(workers, "workers_national_id_idx")).toEqual({
+      unique: true,
+      keys: ["national_id"],
+    });
   });
 
   it("allows only one payroll run per placement per month", () => {
-    expect(uniqueIndexNames(payrollRuns)).toContain(
-      "payroll_runs_placement_period_idx",
-    );
+    expect(
+      uniqueIndex(payrollRuns, "payroll_runs_placement_period_idx"),
+    ).toEqual({
+      unique: true,
+      keys: ["placement_id", "period"],
+    });
   });
 
   it("allows only one filing per employer, kind and period", () => {
-    expect(uniqueIndexNames(statutoryFilings)).toContain(
-      "statutory_filings_employer_kind_period_idx",
-    );
+    expect(
+      uniqueIndex(statutoryFilings, "statutory_filings_employer_kind_period_idx"),
+    ).toEqual({
+      unique: true,
+      keys: ["employer_id", "kind", "period"],
+    });
   });
 });
 
