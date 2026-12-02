@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { getTableColumns } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
+import {
+  employers,
+  filingKindEnum,
+  filingStatusEnum,
+  payrollRuns,
+  payrollStatusEnum,
+  placements,
+  placementStatusEnum,
+  statutoryFilings,
+  users,
+  vettingStatusEnum,
+  workerRoleEnum,
+  workers,
+} from "../src/db/schema";
+
+function uniqueIndexNames(table: Parameters<typeof getTableConfig>[0]): string[] {
+  return getTableConfig(table)
+    .indexes.filter((idx) => idx.config.unique)
+    .map((idx) => idx.config.name ?? "");
+}
+
+describe("statutory enums", () => {
+  it("covers every filing kind the platform must remit", () => {
+    expect(filingKindEnum.enumValues).toEqual([
+      "nssf",
+      "nhif",
+      "shif",
+      "paye",
+      "nita",
+      "ahl",
+    ]);
+  });
+
+  it("models vetting progress from unverified to background-cleared", () => {
+    expect(vettingStatusEnum.enumValues).toEqual([
+      "unverified",
+      "id_verified",
+      "references_checked",
+      "background_cleared",
+    ]);
+  });
+
+  it("keeps payroll, placement and filing statuses in sync with the schema", () => {
+    expect(payrollStatusEnum.enumValues).toEqual(["pending", "sent", "failed"]);
+    expect(placementStatusEnum.enumValues).toEqual(["active", "ended", "terminated"]);
+    expect(filingStatusEnum.enumValues).toEqual([
+      "pending",
+      "submitted",
+      "paid",
+      "failed",
+    ]);
+    expect(workerRoleEnum.enumValues).toContain("house_help");
+    expect(workerRoleEnum.enumValues).toContain("driver");
+  });
+});
+
+describe("required columns", () => {
+  it("never allows a null email or password hash on users", () => {
+    const cols = getTableColumns(users);
+    expect(cols.email.notNull).toBe(true);
+    expect(cols.passwordHash.notNull).toBe(true);
+    expect(cols.name.notNull).toBe(true);
+  });
+
+  it("requires the worker identity fields that vetting depends on", () => {
+    const cols = getTableColumns(workers);
+    expect(cols.fullName.notNull).toBe(true);
+    expect(cols.nationalId.notNull).toBe(true);
+    expect(cols.phone.notNull).toBe(true);
+    expect(cols.role.notNull).toBe(true);
+  });
+
+  it("requires the payroll money fields and the owning placement", () => {
+    const cols = getTableColumns(payrollRuns);
+    expect(cols.placementId.notNull).toBe(true);
+    expect(cols.period.notNull).toBe(true);
+    expect(cols.grossKes.notNull).toBe(true);
+    expect(cols.netKes.notNull).toBe(true);
+  });
+
+  it("requires both sides of a placement", () => {
+    const cols = getTableColumns(placements);
+    expect(cols.employerId.notNull).toBe(true);
+    expect(cols.workerId.notNull).toBe(true);
+  });
+});
+
+describe("sensible defaults", () => {
+  it("starts a worker unverified and a payroll run pending", () => {
+    expect(getTableColumns(workers).vetting.hasDefault).toBe(true);
+    expect(getTableColumns(workers).vetting.default).toBe("unverified");
+    expect(getTableColumns(payrollRuns).status.hasDefault).toBe(true);
+    expect(getTableColumns(payrollRuns).status.default).toBe("pending");
+  });
+});
+
+describe("uniqueness guarantees", () => {
+  it("enforces case-insensitive unique emails", () => {
+    expect(uniqueIndexNames(users)).toContain("users_email_lower_idx");
+  });
+
+  it("allows only one worker per national id", () => {
+    expect(uniqueIndexNames(workers)).toContain("workers_national_id_idx");
+  });
+
+  it("allows only one payroll run per placement per month", () => {
+    expect(uniqueIndexNames(payrollRuns)).toContain(
+      "payroll_runs_placement_period_idx",
+    );
+  });
+
+  it("allows only one filing per employer, kind and period", () => {
+    expect(uniqueIndexNames(statutoryFilings)).toContain(
+      "statutory_filings_employer_kind_period_idx",
+    );
+  });
+});
+
+describe("foreign key delete behaviour", () => {
+  function onDeleteFor(
+    table: Parameters<typeof getTableConfig>[0],
+    column: unknown,
+  ): string | undefined {
+    return getTableConfig(table).foreignKeys.find(
+      (fk) => fk.reference().columns[0] === column,
+    )?.onDelete;
+  }
+
+  it("refuses to delete a worker who still has placements", () => {
+    expect(onDeleteFor(placements, placements.workerId)).toBe("restrict");
+  });
+
+  it("cascades when an employer or placement is removed", () => {
+    expect(onDeleteFor(placements, placements.employerId)).toBe("cascade");
+    expect(onDeleteFor(payrollRuns, payrollRuns.placementId)).toBe("cascade");
+    expect(onDeleteFor(statutoryFilings, statutoryFilings.employerId)).toBe(
+      "cascade",
+    );
+    expect(onDeleteFor(employers, employers.primaryUserId)).toBe("cascade");
+  });
+});
