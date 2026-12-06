@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -187,7 +188,10 @@ export const reviews = pgTable(
     sharedWithOthers: boolean("shared_with_others").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("reviews_worker_idx").on(t.workerId, t.createdAt)],
+  (t) => [
+    index("reviews_worker_idx").on(t.workerId, t.createdAt),
+    check("reviews_rating_range", sql`${t.rating} between 1 and 5`),
+  ],
 );
 
 export const placementRelations = relations(placements, ({ one, many }) => ({

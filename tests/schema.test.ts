@@ -13,6 +13,7 @@ import {
   payrollStatusEnum,
   placements,
   placementStatusEnum,
+  reviews,
   statutoryFilings,
   users,
   vettingStatusEnum,
@@ -36,6 +37,14 @@ function uniqueIndex(
         : (column as IndexedColumn).name ?? "",
     ),
   };
+}
+
+function checkConstraint(
+  table: Parameters<typeof getTableConfig>[0],
+  name: string,
+): string | undefined {
+  const check = getTableConfig(table).checks.find((c) => c.name === name);
+  return check ? pgDialect.sqlToQuery(check.value, "indexes").sql : undefined;
 }
 
 describe("statutory enums", () => {
@@ -144,6 +153,14 @@ describe("uniqueness guarantees", () => {
       unique: true,
       keys: ["employer_id", "kind", "period"],
     });
+  });
+});
+
+describe("check constraints", () => {
+  it("rejects review ratings outside the 1-5 range", () => {
+    const sql = checkConstraint(reviews, "reviews_rating_range");
+    expect(sql).toBeDefined();
+    expect(sql).toMatch(/rating.*between 1 and 5/i);
   });
 });
 
