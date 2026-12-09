@@ -123,6 +123,11 @@ export const placements = pgTable(
   (t) => [
     index("placements_employer_idx").on(t.employerId, t.status),
     index("placements_worker_idx").on(t.workerId, t.status),
+    check("placements_monthly_pay_positive", sql`${t.monthlyPayKes} > 0`),
+    check(
+      "placements_dates_ordered",
+      sql`${t.endedOn} is null or ${t.endedOn} >= ${t.startedOn}`,
+    ),
   ],
 );
 
@@ -147,7 +152,14 @@ export const payrollRuns = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [uniqueIndex("payroll_runs_placement_period_idx").on(t.placementId, t.period)],
+  (t) => [
+    uniqueIndex("payroll_runs_placement_period_idx").on(t.placementId, t.period),
+    check(
+      "payroll_runs_period_format",
+      sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
+    ),
+    check("payroll_runs_gross_nonnegative", sql`${t.grossKes} >= 0`),
+  ],
 );
 
 export const statutoryFilings = pgTable(
@@ -166,7 +178,14 @@ export const statutoryFilings = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [uniqueIndex("statutory_filings_employer_kind_period_idx").on(t.employerId, t.kind, t.period)],
+  (t) => [
+    uniqueIndex("statutory_filings_employer_kind_period_idx").on(t.employerId, t.kind, t.period),
+    check(
+      "statutory_filings_period_format",
+      sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
+    ),
+    check("statutory_filings_total_nonnegative", sql`${t.totalKes} >= 0`),
+  ],
 );
 
 export const reviews = pgTable(
