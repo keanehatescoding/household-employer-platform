@@ -162,6 +162,34 @@ describe("check constraints", () => {
     expect(sql).toBeDefined();
     expect(sql).toMatch(/rating.*between 1 and 5/i);
   });
+
+  it("requires a YYYY-MM period on payroll runs and filings", () => {
+    for (const [table, name] of [
+      [payrollRuns, "payroll_runs_period_format"],
+      [statutoryFilings, "statutory_filings_period_format"],
+    ] as const) {
+      const sql = checkConstraint(table, name);
+      expect(sql).toBeDefined();
+      expect(sql).toMatch(/period.*\^\[0-9\]\{4\}/i);
+    }
+  });
+
+  it("keeps placement pay positive and the end date after the start", () => {
+    expect(
+      checkConstraint(placements, "placements_monthly_pay_positive"),
+    ).toMatch(/monthly_pay_kes.*> 0/i);
+    const dates = checkConstraint(placements, "placements_dates_ordered");
+    expect(dates).toMatch(/ended_on.*is null.*ended_on.*>=.*started_on/i);
+  });
+
+  it("rejects negative money amounts", () => {
+    expect(
+      checkConstraint(payrollRuns, "payroll_runs_gross_nonnegative"),
+    ).toMatch(/gross_kes.*>= 0/i);
+    expect(
+      checkConstraint(statutoryFilings, "statutory_filings_total_nonnegative"),
+    ).toMatch(/total_kes.*>= 0/i);
+  });
 });
 
 describe("foreign key delete behaviour", () => {
