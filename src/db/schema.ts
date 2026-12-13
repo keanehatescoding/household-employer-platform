@@ -128,6 +128,10 @@ export const placements = pgTable(
       "placements_dates_ordered",
       sql`${t.endedOn} is null or ${t.endedOn} >= ${t.startedOn}`,
     ),
+    check(
+      "placements_status_ended_on_consistent",
+      sql`(${t.status} = 'active') = (${t.endedOn} is null)`,
+    ),
   ],
 );
 

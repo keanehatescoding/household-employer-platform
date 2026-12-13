@@ -182,6 +182,12 @@ describe("check constraints", () => {
     expect(dates).toMatch(/ended_on.*is null.*ended_on.*>=.*started_on/i);
   });
 
+  it("keeps placement status and end date consistent", () => {
+    expect(
+      checkConstraint(placements, "placements_status_ended_on_consistent"),
+    ).toBe(`("status" = 'active') = ("ended_on" is null)`);
+  });
+
   it("rejects negative money amounts", () => {
     expect(
       checkConstraint(payrollRuns, "payroll_runs_gross_nonnegative"),
