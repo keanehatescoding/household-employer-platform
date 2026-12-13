@@ -1,0 +1,1 @@
+ALTER TABLE "placements" ADD CONSTRAINT "placements_status_ended_on_consistent" CHECK (("placements"."status" = 'active') = ("placements"."ended_on" is null));
