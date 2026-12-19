@@ -195,6 +195,26 @@ describe("check constraints", () => {
     expect(
       checkConstraint(statutoryFilings, "statutory_filings_total_nonnegative"),
     ).toMatch(/total_kes.*>= 0/i);
+    for (const [name, column] of [
+      ["payroll_runs_paye_nonnegative", "paye_kes"],
+      ["payroll_runs_nssf_nonnegative", "nssf_kes"],
+      ["payroll_runs_shif_nonnegative", "shif_kes"],
+      ["payroll_runs_ahl_nonnegative", "ahl_kes"],
+      ["payroll_runs_advance_nonnegative", "advance_kes"],
+      ["payroll_runs_net_nonnegative", "net_kes"],
+    ] as const) {
+      expect(checkConstraint(payrollRuns, name)).toMatch(
+        new RegExp(`${column}.*>= 0`, "i"),
+      );
+    }
+  });
+
+  it("keeps payroll net consistent with gross minus deductions", () => {
+    expect(
+      checkConstraint(payrollRuns, "payroll_runs_net_consistent"),
+    ).toBe(
+      '"net_kes" = "gross_kes" - "paye_kes" - "nssf_kes" - "shif_kes" - "ahl_kes" - "advance_kes"',
+    );
   });
 });
 

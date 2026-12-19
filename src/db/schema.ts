@@ -163,6 +163,16 @@ export const payrollRuns = pgTable(
       sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
     ),
     check("payroll_runs_gross_nonnegative", sql`${t.grossKes} >= 0`),
+    check("payroll_runs_paye_nonnegative", sql`${t.payeKes} >= 0`),
+    check("payroll_runs_nssf_nonnegative", sql`${t.nssfKes} >= 0`),
+    check("payroll_runs_shif_nonnegative", sql`${t.shifKes} >= 0`),
+    check("payroll_runs_ahl_nonnegative", sql`${t.ahlKes} >= 0`),
+    check("payroll_runs_advance_nonnegative", sql`${t.advanceKes} >= 0`),
+    check("payroll_runs_net_nonnegative", sql`${t.netKes} >= 0`),
+    check(
+      "payroll_runs_net_consistent",
+      sql`${t.netKes} = ${t.grossKes} - ${t.payeKes} - ${t.nssfKes} - ${t.shifKes} - ${t.ahlKes} - ${t.advanceKes}`,
+    ),
   ],
 );
 
