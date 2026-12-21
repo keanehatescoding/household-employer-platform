@@ -241,3 +241,52 @@ describe("foreign key delete behaviour", () => {
     expect(onDeleteFor(employers, employers.primaryUserId)).toBe("cascade");
   });
 });
+describe("cross-table integrity", () => {
+  function foreignKey(
+    table: Parameters<typeof getTableConfig>[0],
+    name: string,
+  ) {
+    const fk = getTableConfig(table).foreignKeys.find((f) => f.getName() === name);
+    if (!fk) return undefined;
+    const ref = fk.reference();
+    return {
+      columns: ref.columns.map((c) => c.name),
+      foreignTable: getTableConfig(ref.foreignTable).name,
+      foreignColumns: ref.foreignColumns.map((c) => c.name),
+      onDelete: fk.onDelete,
+    };
+  }
+
+  it("ties a review's worker to the worker on its placement", () => {
+    expect(foreignKey(reviews, "reviews_placement_worker_fk")).toEqual({
+      columns: ["placement_id", "worker_id"],
+      foreignTable: "placements",
+      foreignColumns: ["id", "worker_id"],
+      onDelete: "cascade",
+    });
+    expect(uniqueIndex(placements, "placements_id_worker_idx")).toEqual({
+      unique: true,
+      keys: ["id", "worker_id"],
+    });
+  });
+
+  it("only lets the placement's employer author its review", () => {
+    expect(foreignKey(reviews, "reviews_placement_author_fk")).toEqual({
+      columns: ["placement_id", "author_employer_id"],
+      foreignTable: "placements",
+      foreignColumns: ["id", "employer_id"],
+      onDelete: "cascade",
+    });
+    expect(uniqueIndex(placements, "placements_id_employer_idx")).toEqual({
+      unique: true,
+      keys: ["id", "employer_id"],
+    });
+  });
+
+  it("never lets one M-Pesa receipt settle two payroll runs", () => {
+    expect(uniqueIndex(payrollRuns, "payroll_runs_mpesa_receipt_idx")).toEqual({
+      unique: true,
+      keys: ["mpesa_receipt"],
+    });
+  });
+});
