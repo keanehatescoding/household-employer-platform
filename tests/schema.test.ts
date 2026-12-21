@@ -216,6 +216,12 @@ describe("check constraints", () => {
       '"net_kes" = "gross_kes" - "paye_kes" - "nssf_kes" - "shif_kes" - "ahl_kes" - "advance_kes"',
     );
   });
+
+  it("rejects an empty M-Pesa receipt so only real receipts are stored", () => {
+    expect(
+      checkConstraint(payrollRuns, "payroll_runs_mpesa_receipt_not_empty"),
+    ).toBe("\"mpesa_receipt\" is null or btrim(\"mpesa_receipt\") <> ''");
+  });
 });
 
 describe("foreign key delete behaviour", () => {
