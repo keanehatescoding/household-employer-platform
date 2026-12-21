@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -123,6 +124,10 @@ export const placements = pgTable(
   (t) => [
     index("placements_employer_idx").on(t.employerId, t.status),
     index("placements_worker_idx").on(t.workerId, t.status),
+    // Targets for the composite foreign keys on reviews, which pin a review's
+    // worker and author to the parties of the placement it is about.
+    uniqueIndex("placements_id_worker_idx").on(t.id, t.workerId),
+    uniqueIndex("placements_id_employer_idx").on(t.id, t.employerId),
     check("placements_monthly_pay_positive", sql`${t.monthlyPayKes} > 0`),
     check(
       "placements_dates_ordered",
@@ -158,6 +163,9 @@ export const payrollRuns = pgTable(
   },
   (t) => [
     uniqueIndex("payroll_runs_placement_period_idx").on(t.placementId, t.period),
+    // An M-Pesa receipt identifies exactly one transaction, so it can settle at
+    // most one payroll run. NULLs (not yet paid) are not compared.
+    uniqueIndex("payroll_runs_mpesa_receipt_idx").on(t.mpesaReceipt),
     check(
       "payroll_runs_period_format",
       sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
@@ -223,6 +231,20 @@ export const reviews = pgTable(
   },
   (t) => [
     index("reviews_worker_idx").on(t.workerId, t.createdAt),
+    // Reviews feed the worker's history shown to other employers, so the
+    // reviewed worker and the author must be the parties of the placement:
+    // an employer cannot review a worker they never employed, nor post a
+    // review on someone else's placement.
+    foreignKey({
+      name: "reviews_placement_worker_fk",
+      columns: [t.placementId, t.workerId],
+      foreignColumns: [placements.id, placements.workerId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "reviews_placement_author_fk",
+      columns: [t.placementId, t.authorEmployerId],
+      foreignColumns: [placements.id, placements.employerId],
+    }).onDelete("cascade"),
     check("reviews_rating_range", sql`${t.rating} between 1 and 5`),
   ],
 );
