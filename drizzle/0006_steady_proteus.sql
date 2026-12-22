@@ -1,0 +1,1 @@
+ALTER TABLE "payroll_runs" ADD CONSTRAINT "payroll_runs_mpesa_receipt_not_empty" CHECK ("payroll_runs"."mpesa_receipt" is null or btrim("payroll_runs"."mpesa_receipt") <> '');

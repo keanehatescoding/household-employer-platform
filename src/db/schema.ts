@@ -167,6 +167,10 @@ export const payrollRuns = pgTable(
     // most one payroll run. NULLs (not yet paid) are not compared.
     uniqueIndex("payroll_runs_mpesa_receipt_idx").on(t.mpesaReceipt),
     check(
+      "payroll_runs_mpesa_receipt_not_empty",
+      sql`${t.mpesaReceipt} is null or btrim(${t.mpesaReceipt}) <> ''`,
+    ),
+    check(
       "payroll_runs_period_format",
       sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
     ),
