@@ -57,13 +57,6 @@
       "when": 1798629846287,
       "tag": "0007_modern_brother_voodoo",
       "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1798629846288,
-      "tag": "0008_narrow_sentry",
-      "breakpoints": true
     }
   ]
 }
