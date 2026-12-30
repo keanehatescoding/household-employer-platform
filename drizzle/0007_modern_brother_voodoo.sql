@@ -1,1 +1,1 @@
-ALTER TABLE "statutory_filings" ADD CONSTRAINT "statutory_filings_reference_number_not_empty" CHECK ("statutory_filings"."reference_number" is null or btrim("statutory_filings"."reference_number") <> '');
+ALTER TABLE "statutory_filings" ADD CONSTRAINT "statutory_filings_reference_number_not_empty" CHECK ("statutory_filings"."reference_number" is null or btrim("statutory_filings"."reference_number") <> '') NOT VALID;
