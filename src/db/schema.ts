@@ -211,6 +211,10 @@ export const statutoryFilings = pgTable(
       sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
     ),
     check("statutory_filings_total_nonnegative", sql`${t.totalKes} >= 0`),
+    check(
+      "statutory_filings_reference_number_not_empty",
+      sql`${t.referenceNumber} is null or btrim(${t.referenceNumber}) <> ''`,
+    ),
   ],
 );
 
