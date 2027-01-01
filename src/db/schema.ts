@@ -213,7 +213,7 @@ export const statutoryFilings = pgTable(
     check("statutory_filings_total_nonnegative", sql`${t.totalKes} >= 0`),
     check(
       "statutory_filings_reference_number_not_empty",
-      sql`${t.referenceNumber} is null or ${t.referenceNumber} ~ '[^[:space:]]'`,
+      sql`${t.referenceNumber} is null or (${t.referenceNumber} ~ '^[^[:space:]]' and ${t.referenceNumber} ~ '[^[:space:]]$')`,
     ),
   ],
 );

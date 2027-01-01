@@ -1,1 +1,1 @@
-ALTER TABLE "statutory_filings" ADD CONSTRAINT "statutory_filings_reference_number_not_empty" CHECK ("statutory_filings"."reference_number" is null or "statutory_filings"."reference_number" ~ '[^[:space:]]');
+ALTER TABLE "statutory_filings" ADD CONSTRAINT "statutory_filings_reference_number_not_empty" CHECK ("statutory_filings"."reference_number" is null or ("statutory_filings"."reference_number" ~ '^[^[:space:]]' and "statutory_filings"."reference_number" ~ '[^[:space:]]$'));

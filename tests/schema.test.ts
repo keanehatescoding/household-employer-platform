@@ -226,7 +226,7 @@ describe("check constraints", () => {
   it("rejects an empty filing reference number so only real references are stored", () => {
     expect(
       checkConstraint(statutoryFilings, "statutory_filings_reference_number_not_empty"),
-    ).toBe("\"reference_number\" is null or \"reference_number\" ~ '[^[:space:]]'");
+    ).toBe("\"reference_number\" is null or (\"reference_number\" ~ '^[^[:space:]]' and \"reference_number\" ~ '[^[:space:]]$')");
   });
 });
 
