@@ -222,6 +222,12 @@ describe("check constraints", () => {
       checkConstraint(payrollRuns, "payroll_runs_mpesa_receipt_not_empty"),
     ).toBe("\"mpesa_receipt\" is null or btrim(\"mpesa_receipt\") <> ''");
   });
+
+  it("rejects an empty filing reference number so only real references are stored", () => {
+    expect(
+      checkConstraint(statutoryFilings, "statutory_filings_reference_number_not_empty"),
+    ).toBe("\"reference_number\" is null or (\"reference_number\" ~ '^[^[:space:]]' and \"reference_number\" ~ '[^[:space:]]$')");
+  });
 });
 
 describe("foreign key delete behaviour", () => {
