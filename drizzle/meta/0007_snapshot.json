@@ -864,7 +864,7 @@
         },
         "statutory_filings_reference_number_not_empty": {
           "name": "statutory_filings_reference_number_not_empty",
-          "value": "\"statutory_filings\".\"reference_number\" is null or btrim(\"statutory_filings\".\"reference_number\") <> ''"
+          "value": "\"statutory_filings\".\"reference_number\" is null or \"statutory_filings\".\"reference_number\" ~ '[^[:space:]]'"
         }
       },
       "isRLSEnabled": false
